@@ -7,6 +7,7 @@ import {
 } from "@/lib/rbac/server";
 import {
   clubSlugSchema,
+  isValidClubDeleteConfirmation,
   wizardPayloadSchema,
 } from "@/lib/security/club-validators";
 import {
@@ -133,5 +134,13 @@ describe("Club slug & 5-step wizard validation", () => {
     expect(
       wizardPayloadSchema.safeParse({ ...base, accentColor: "red" }).success,
     ).toBe(false);
+  });
+
+  it("validates club deletion slug confirmation strictly", () => {
+    expect(isValidClubDeleteConfirmation("acm-pesu", "acm-pesu")).toBe(true);
+    expect(isValidClubDeleteConfirmation("acm-pesu", "  ACM-PESU  ")).toBe(true);
+    expect(isValidClubDeleteConfirmation("acm-pesu", "ieee-ec")).toBe(false);
+    expect(isValidClubDeleteConfirmation("acm-pesu", "")).toBe(false);
+    expect(isValidClubDeleteConfirmation("", "")).toBe(false);
   });
 });

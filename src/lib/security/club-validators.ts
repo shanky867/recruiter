@@ -89,4 +89,12 @@ export const memberStatusSchema = z.enum([
   "REMOVED",
 ]);
 
+export function isValidClubDeleteConfirmation(
+  clubSlug: string,
+  typedConfirmation: string,
+): boolean {
+  const expected = clubSlug.trim().toLowerCase();
+  return expected.length > 0 && typedConfirmation.trim().toLowerCase() === expected;
+}
+
 export type WizardPayloadInput = z.infer<typeof wizardPayloadSchema>;

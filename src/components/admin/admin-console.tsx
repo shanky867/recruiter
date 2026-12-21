@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   createClubAction,
+  deleteClubAction,
   emergencyHeadOverrideAction,
   resetUserPasswordAction,
   toggleClubStatusAction,
@@ -95,6 +96,9 @@ export function AdminConsole({
     name: string;
     password: string;
   } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminClubRow | null>(null);
+  const [deleteConfirmSlug, setDeleteConfirmSlug] = useState("");
+  const [deletePending, setDeletePending] = useState(false);
 
   const [createState, createFormAction, createPending] = useActionState(
     createClubAction,
@@ -129,6 +133,22 @@ export function AdminConsole({
     const next = current === "ACTIVE" ? "SUSPENDED" : "ACTIVE";
     const res = await toggleClubStatusAction(clubId, next);
     setStatusBanner(res.message ?? res.error ?? null);
+  }
+
+  async function handleConfirmDeleteClub() {
+    if (!deleteTarget) return;
+    setDeletePending(true);
+    try {
+      const res = await deleteClubAction(deleteTarget.id, deleteConfirmSlug);
+      setStatusBanner(res.message ?? res.error ?? null);
+      if (res.ok) {
+        setDeleteTarget(null);
+        setDeleteConfirmSlug("");
+        router.refresh();
+      }
+    } finally {
+      setDeletePending(false);
+    }
   }
 
   async function handleToggleBan(userId: string, currentBanned: boolean) {
@@ -256,19 +276,84 @@ export function AdminConsole({
                         </Badge>
                       </td>
                       <td className="py-3 text-right">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleToggleClub(c.id, c.status)}
-                        >
-                          {c.status === "ACTIVE" ? "Suspend" : "Reactivate"}
-                        </Button>
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleToggleClub(c.id, c.status)}
+                          >
+                            {c.status === "ACTIVE" ? "Suspend" : "Reactivate"}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => {
+                              setDeleteTarget(c);
+                              setDeleteConfirmSlug("");
+                            }}
+                          >
+                            Delete
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+
+              {deleteTarget && (
+                <div className="mt-4 space-y-3 rounded-md border border-red-300 bg-red-50 p-4 text-sm text-red-950 dark:border-red-900 dark:bg-red-950/40 dark:text-red-100">
+                  <p className="font-semibold">
+                    Permanently delete {deleteTarget.name} (/c/{deleteTarget.slug})?
+                  </p>
+                  <p className="text-xs text-red-900/80 dark:text-red-200/80">
+                    This permanently removes all members, drives, applications,
+                    events, and finance entries for this club. Audit history is
+                    retained.
+                  </p>
+                  <div className="flex flex-wrap items-end gap-2">
+                    <div className="min-w-[200px] flex-1 space-y-1">
+                      <Label htmlFor="delete-club-confirm-slug">
+                        Type <strong>{deleteTarget.slug}</strong> to confirm
+                      </Label>
+                      <Input
+                        id="delete-club-confirm-slug"
+                        value={deleteConfirmSlug}
+                        onChange={(e) => setDeleteConfirmSlug(e.target.value)}
+                        placeholder={deleteTarget.slug}
+                        autoComplete="off"
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="destructive"
+                      disabled={
+                        deletePending ||
+                        deleteConfirmSlug.trim().toLowerCase() !==
+                          deleteTarget.slug.toLowerCase()
+                      }
+                      onClick={handleConfirmDeleteClub}
+                    >
+                      {deletePending ? "Deleting..." : "Confirm Delete"}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={deletePending}
+                      onClick={() => {
+                        setDeleteTarget(null);
+                        setDeleteConfirmSlug("");
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 

@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import { and, eq, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { z } from "zod";
 import { dbAdmin } from "@/db";
 import {
   clubDomains,
@@ -19,7 +20,10 @@ import { createAdminSupabaseClient } from "@/lib/auth/supabase-server";
 import { PRESET_CLUB_ROLES } from "@/lib/rbac/constants";
 import { assertSuperAdmin } from "@/lib/rbac/server";
 import { appendAuditLog } from "@/lib/security/audit";
-import { createClubSchema } from "@/lib/security/club-validators";
+import {
+  createClubSchema,
+  isValidClubDeleteConfirmation,
+} from "@/lib/security/club-validators";
 import { normalizeSrn } from "@/lib/security/validators";
 
 export interface AdminActionResult {
@@ -218,6 +222,90 @@ export async function toggleClubStatusAction(
   revalidatePath("/admin");
   revalidatePath("/clubs");
   return { ok: true, message: `Club status updated to ${nextStatus}.` };
+}
+
+export async function deleteClubAction(
+  clubId: string,
+  confirmSlug: string,
+): Promise<AdminActionResult> {
+  const ctx = await getAuthContext();
+  try {
+    assertSuperAdmin(ctx);
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+
+  const parsedId = z.string().uuid().safeParse(clubId);
+  if (!parsedId.success) {
+    return { ok: false, error: "Invalid club ID." };
+  }
+
+  const [club] = await dbAdmin
+    .select({
+      id: clubs.id,
+      name: clubs.name,
+      slug: clubs.slug,
+      campus: clubs.campus,
+      category: clubs.category,
+    })
+    .from(clubs)
+    .where(eq(clubs.id, parsedId.data))
+    .limit(1);
+
+  if (!club) {
+    return { ok: false, error: "Club not found." };
+  }
+
+  if (!isValidClubDeleteConfirmation(club.slug, confirmSlug)) {
+    return {
+      ok: false,
+      error: `Type "${club.slug}" to confirm permanent deletion.`,
+    };
+  }
+
+  await dbAdmin.transaction(async (tx) => {
+    // Bypass last-Co-Head trigger so cascading deletes on club_members succeed.
+    await tx.execute(sql`select set_config('app.bypass_cohead_guard', 'on', true)`);
+    await tx.delete(clubs).where(eq(clubs.id, club.id));
+  });
+
+  try {
+    const adminSupabase = createAdminSupabaseClient();
+    const { data: files } = await adminSupabase.storage
+      .from("club-assets")
+      .list(club.id);
+    if (files && files.length > 0) {
+      await adminSupabase.storage
+        .from("club-assets")
+        .remove(files.map((f) => `${club.id}/${f.name}`));
+    }
+  } catch {
+    // Best-effort storage cleanup; never fail club deletion.
+  }
+
+  await appendAuditLog({
+    clubId: null,
+    actorUserId: ctx.realActorId,
+    action: "admin.club.delete",
+    targetType: "club",
+    targetId: club.id,
+    diffJson: {
+      name: club.name,
+      slug: club.slug,
+      campus: club.campus,
+      category: club.category,
+    },
+    ip: await clientIp(),
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/clubs");
+  revalidatePath("/dashboard");
+  revalidatePath(`/c/${club.slug}`);
+  return {
+    ok: true,
+    message: `Permanently deleted ${club.name} (/c/${club.slug}).`,
+  };
 }
 
 export async function emergencyHeadOverrideAction(
