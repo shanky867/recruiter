@@ -1,31 +1,20 @@
 "use client";
 
 import * as React from "react";
-import { Card as FluentCard } from "@fluentui/react-components";
 import { cn } from "@/lib/utils/cn";
-
-const EXPLICIT_PADDING_RE = /(?:^|\s)p[xytrbl]?-/;
 
 export function Card({
   className,
-  style,
-  children,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
-  const hasExplicitPadding = Boolean(className && EXPLICIT_PADDING_RE.test(className));
-
   return (
-    <FluentCard
-      appearance="filled"
-      style={hasExplicitPadding ? { gap: 0, ...style } : { padding: 0, gap: 0, ...style }}
+    <div
       className={cn(
-        "rounded-lg border border-[var(--colorNeutralStroke2)] bg-[var(--colorNeutralBackground1)] text-[var(--colorNeutralForeground1)] shadow-xs",
+        "rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--fg)] transition-colors",
         className,
       )}
       {...props}
-    >
-      {children}
-    </FluentCard>
+    />
   );
 }
 
@@ -34,7 +23,7 @@ export function CardHeader({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("flex flex-col space-y-1.5 p-6", className)} {...props} />
+    <div className={cn("flex flex-col space-y-1 p-6", className)} {...props} />
   );
 }
 
@@ -45,7 +34,7 @@ export function CardTitle({
   return (
     <h2
       className={cn(
-        "text-lg font-semibold leading-none tracking-tight text-[var(--colorNeutralForeground1)]",
+        "text-base font-semibold leading-snug tracking-tight text-[var(--fg)]",
         className,
       )}
       {...props}
@@ -59,7 +48,7 @@ export function CardDescription({
 }: React.HTMLAttributes<HTMLParagraphElement>) {
   return (
     <p
-      className={cn("text-sm text-[var(--colorNeutralForeground3)]", className)}
+      className={cn("text-sm leading-relaxed text-[var(--fg-muted)]", className)}
       {...props}
     />
   );

@@ -2,51 +2,88 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme inline {
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
 :root {
-  --bg: var(--colorNeutralBackground2, #fafafa);
-  --surface: var(--colorNeutralBackground1, #ffffff);
-  --surface-muted: var(--colorNeutralBackground3, #f5f5f5);
-  --fg: var(--colorNeutralForeground1, #242424);
-  --fg-muted: var(--colorNeutralForeground3, #616161);
-  --border: var(--colorNeutralStroke2, #e0e0e0);
-  --club-accent: #0f6cbd;
-  --club-accent-fg: #ffffff;
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --surface-muted: #f4f4f5;
+  --surface-hover: #f4f4f5;
+  --fg: #09090b;
+  --fg-muted: #71717a;
+  --fg-subtle: #a1a1aa;
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --accent: #18181b;
+  --accent-fg: #fafafa;
+  --club-accent: #18181b;
+  --club-accent-fg: #fafafa;
 }
 
 .dark {
-  --bg: var(--colorNeutralBackground2, #1f1f1f);
-  --surface: var(--colorNeutralBackground1, #292929);
-  --surface-muted: var(--colorNeutralBackground3, #141414);
-  --fg: var(--colorNeutralForeground1, #ffffff);
-  --fg-muted: var(--colorNeutralForeground3, #adadad);
-  --border: var(--colorNeutralStroke2, #3d3d3d);
+  --bg: #09090b;
+  --surface: #111113;
+  --surface-muted: #18181b;
+  --surface-hover: #1c1c1f;
+  --fg: #fafafa;
+  --fg-muted: #a1a1aa;
+  --fg-subtle: #52525b;
+  --border: #27272a;
+  --border-strong: #3f3f46;
+  --accent: #fafafa;
+  --accent-fg: #09090b;
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 body {
   background-color: var(--bg);
   color: var(--fg);
-  font-family: var(
-    --fontFamilyBase,
-    "Segoe UI",
-    "Segoe UI Web (West European)",
-    -apple-system,
-    BlinkMacSystemFont,
-    Roboto,
-    "Helvetica Neue",
-    sans-serif
-  );
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: -0.011em;
+}
+
+::selection {
+  background-color: var(--accent);
+  color: var(--accent-fg);
 }
 
 select,
 textarea {
-  background-color: var(--colorNeutralBackground1, var(--surface));
-  color: var(--colorNeutralForeground1, var(--fg));
-  border-color: var(--colorNeutralStroke1, var(--border));
-  border-radius: var(--borderRadiusMedium, 4px);
+  background-color: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+select:hover,
+textarea:hover {
+  border-color: var(--border-strong);
 }
 
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--colorCompoundBrandStroke, #0f6cbd);
-  outline-offset: -1px;
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* Safe sandboxed overrides when a club customizes its public page theme */
+.club-theme-scope > div > div > .rounded-xl.border,
+.club-theme-scope .rounded-xl.border {
+  background-color: var(--club-surface, var(--surface));
+  border-color: var(--club-border, var(--border));
+  border-radius: var(--club-radius, 0.75rem);
+  box-shadow: var(--club-card-shadow, none);
+  color: var(--club-fg, var(--fg));
 }

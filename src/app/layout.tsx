@@ -1,9 +1,16 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { getAuthContext } from "@/lib/auth/context";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
 import { Navbar } from "@/components/layout/navbar";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "PESU Clubs — Club Management & Recruitment Portal",
@@ -19,8 +26,8 @@ export default async function RootLayout({
   const authContext = await getAuthContext();
 
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="min-h-screen antialiased">
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
+      <body className="min-h-screen font-sans antialiased">
         <ThemeProvider>
           {authContext?.isImpersonating && (
             <ImpersonationBanner
@@ -30,7 +37,9 @@ export default async function RootLayout({
             />
           )}
           <Navbar authContext={authContext} />
-          <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</main>
+          <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-12">
+            {children}
+          </main>
         </ThemeProvider>
       </body>
     </html>

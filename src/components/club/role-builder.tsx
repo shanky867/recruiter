@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteCustomRoleAction, upsertCustomRoleAction } from "@/actions/roles";
 import {
+  PERMISSION_DETAILS,
   PERMISSIONS,
   type PermissionKey,
 } from "@/lib/rbac/constants";
@@ -198,26 +199,42 @@ export function RoleBuilder({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label>Granular Permissions</Label>
+          <div className="space-y-2.5">
+            <div>
+              <Label>Permissions (What This Role Can Do)</Label>
+              <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
+                Pick the actions members with this role are allowed to perform.
+              </p>
+            </div>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {ASSIGNABLE_PERMISSIONS.map((perm) => {
                 const allowed = actorMaxRank === 100 || actorPermSet.has(perm);
+                const detail = PERMISSION_DETAILS[perm];
                 return (
                   <label
                     key={perm}
-                    className={`flex items-center gap-2 rounded border border-slate-200 px-2.5 py-1.5 text-xs dark:border-slate-800 ${
-                      !allowed ? "opacity-50" : ""
-                    }`}
+                    className={`flex cursor-pointer items-start gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 transition-colors hover:border-[var(--border-strong)] ${
+                      selectedPerms.has(perm) ? "border-[var(--accent)]" : ""
+                    } ${!allowed ? "cursor-not-allowed opacity-45" : ""}`}
                   >
                     <input
                       type="checkbox"
                       disabled={!allowed}
                       checked={selectedPerms.has(perm)}
                       onChange={() => togglePerm(perm)}
-                      className="h-3.5 w-3.5 rounded border-slate-300"
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded accent-[var(--accent)]"
                     />
-                    <span className="font-mono">{perm}</span>
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-xs font-semibold leading-snug text-[var(--fg)]">
+                        {detail.label}
+                      </p>
+                      <p className="text-[11px] leading-relaxed text-[var(--fg-muted)]">
+                        {detail.description}
+                      </p>
+                      <p className="font-mono text-[10px] text-[var(--fg-subtle)]">
+                        {perm}
+                      </p>
+                    </div>
                   </label>
                 );
               })}
@@ -266,8 +283,10 @@ export function RoleBuilder({
                       {r.permissions.length} permission(s)
                     </span>
                   </div>
-                  <p className="font-mono text-[11px] text-slate-500">
-                    {r.permissions.join(", ") || "No permissions"}
+                  <p className="text-[11px] text-[var(--fg-muted)]">
+                    {r.permissions.length > 0
+                      ? r.permissions.map((p) => PERMISSION_DETAILS[p].label).join(" · ")
+                      : "No permissions assigned"}
                   </p>
                 </div>
 

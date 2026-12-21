@@ -81,20 +81,19 @@ export default async function PublicClubsDirectoryPage({
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          PES University Club Directory
+    <div className="space-y-8">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">
+          Clubs
         </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Discover official clubs across RR &amp; EC campuses and view open
-          recruitment drives.
+        <p className="text-sm text-[var(--fg-muted)]">
+          Official student clubs across RR &amp; EC campuses.
         </p>
       </div>
 
       <form
         method="GET"
-        className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-5"
+        className="grid gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:grid-cols-5"
       >
         <Input
           name="q"
@@ -105,31 +104,32 @@ export default async function PublicClubsDirectoryPage({
         <select
           name="campus"
           defaultValue={campus || "ALL"}
-          className="flex h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+          className="flex h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-sm text-[var(--fg)]"
         >
-          <option value="ALL">All Campuses</option>
+          <option value="ALL">All campuses</option>
           <option value="RR">RR Campus</option>
           <option value="EC">EC Campus</option>
         </select>
         <select
           name="category"
           defaultValue={category || "ALL"}
-          className="flex h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+          className="flex h-9 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-sm text-[var(--fg)]"
         >
-          <option value="ALL">All Categories</option>
+          <option value="ALL">All categories</option>
           {CLUB_CATEGORIES.map((cat) => (
             <option key={cat} value={cat}>
               {cat}
             </option>
           ))}
         </select>
-        <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1.5 text-xs font-medium">
+        <div className="flex items-center gap-2 px-1">
+          <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--fg-muted)]">
             <input
               type="checkbox"
               name="recruiting"
               value="1"
               defaultChecked={recruitingOnly}
+              className="rounded accent-[var(--accent)]"
             />
             Recruiting
           </label>
@@ -141,67 +141,60 @@ export default async function PublicClubsDirectoryPage({
 
       {clubRows.length === 0 ? (
         <Card>
-          <CardContent className="py-10 text-center text-sm text-slate-500">
-            No matching active clubs found.
+          <CardContent className="py-12 text-center text-sm text-[var(--fg-muted)]">
+            No matching clubs found.
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {clubRows.map((club) => {
             const openCount = openDriveCounts.get(club.id) ?? 0;
             const fg = getAccessibleTextColor(club.accentColor);
             return (
-              <Card key={club.id} className="flex flex-col overflow-hidden">
-                <div
-                  className="h-2 w-full"
-                  style={{ backgroundColor: club.accentColor }}
-                />
-                <CardHeader className="flex-row items-center gap-3 space-y-0">
+              <Card
+                key={club.id}
+                className="flex flex-col hover:border-[var(--border-strong)]"
+              >
+                <CardHeader className="flex-row items-center gap-3.5 space-y-0 pb-4">
                   {club.logoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={club.logoUrl}
                       alt={club.name}
-                      className="h-11 w-11 rounded-lg object-cover"
+                      className="h-10 w-10 rounded-lg object-cover"
                     />
                   ) : (
                     <div
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-sm font-bold"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xs font-semibold"
                       style={{ backgroundColor: club.accentColor, color: fg }}
                     >
                       {club.name.slice(0, 2).toUpperCase()}
                     </div>
                   )}
                   <div className="min-w-0">
-                    <CardTitle className="truncate text-base">
+                    <CardTitle className="truncate text-[15px]">
                       {club.name}
                     </CardTitle>
-                    <CardDescription className="flex items-center gap-1.5 pt-1">
-                      <Badge variant="outline" className="text-[10px]">
-                        {club.campus}
-                      </Badge>
+                    <CardDescription className="flex items-center gap-1.5 pt-0.5 text-xs">
+                      <span>{club.campus}</span>
+                      <span>·</span>
                       <span>{club.category}</span>
                     </CardDescription>
                   </div>
                 </CardHeader>
-                <CardContent className="flex flex-1 flex-col justify-between gap-4">
-                  <p className="line-clamp-2 text-sm text-slate-600 dark:text-slate-400">
+                <CardContent className="flex flex-1 flex-col justify-between gap-5">
+                  <p className="line-clamp-2 text-[13px] leading-relaxed text-[var(--fg-muted)]">
                     {club.tagline ?? club.description ?? "Official PESU club."}
                   </p>
                   <div className="flex items-center justify-between gap-2">
                     {openCount > 0 ? (
-                      <span
-                        className="rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                        style={{ backgroundColor: club.accentColor, color: fg }}
-                      >
-                        Recruiting ({openCount})
-                      </span>
+                      <Badge variant="success">Recruiting ({openCount})</Badge>
                     ) : (
-                      <Badge variant="secondary">No open drives</Badge>
+                      <Badge variant="secondary">Closed</Badge>
                     )}
                     <Link href={`/c/${club.slug}`}>
                       <Button size="sm" variant="outline">
-                        View Club
+                        View →
                       </Button>
                     </Link>
                   </div>

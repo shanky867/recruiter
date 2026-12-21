@@ -1,10 +1,6 @@
 "use client";
 
 import * as React from "react";
-import {
-  Badge as FluentBadge,
-  type BadgeProps as FluentBadgeProps,
-} from "@fluentui/react-components";
 import { cn } from "@/lib/utils/cn";
 
 export type BadgeVariant =
@@ -23,19 +19,19 @@ export interface BadgeProps {
   title?: string;
 }
 
-const VARIANT_MAP: Record<
-  BadgeVariant,
-  {
-    appearance: FluentBadgeProps["appearance"];
-    color: FluentBadgeProps["color"];
-  }
-> = {
-  default: { appearance: "tint", color: "brand" },
-  secondary: { appearance: "tint", color: "subtle" },
-  success: { appearance: "tint", color: "success" },
-  warning: { appearance: "tint", color: "warning" },
-  destructive: { appearance: "tint", color: "danger" },
-  outline: { appearance: "outline", color: "informative" },
+const VARIANT_MAP: Record<BadgeVariant, string> = {
+  default:
+    "bg-[var(--accent)] text-[var(--accent-fg)] border-transparent",
+  secondary:
+    "bg-[var(--surface-muted)] text-[var(--fg-muted)] border-transparent",
+  success:
+    "bg-emerald-500/10 text-emerald-700 border-emerald-500/20 dark:text-emerald-400",
+  warning:
+    "bg-amber-500/10 text-amber-700 border-amber-500/20 dark:text-amber-400",
+  destructive:
+    "bg-red-500/10 text-red-700 border-red-500/20 dark:text-red-400",
+  outline:
+    "bg-transparent text-[var(--fg-muted)] border-[var(--border)]",
 };
 
 export function Badge({
@@ -44,17 +40,16 @@ export function Badge({
   children,
   ...props
 }: BadgeProps) {
-  const mapped = VARIANT_MAP[variant];
   return (
-    <FluentBadge
-      appearance={mapped.appearance}
-      color={mapped.color}
-      shape="rounded"
-      size="medium"
-      className={cn("font-medium", className)}
+    <span
+      className={cn(
+        "inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium leading-tight tracking-tight",
+        VARIANT_MAP[variant],
+        className,
+      )}
       {...props}
     >
       {children}
-    </FluentBadge>
+    </span>
   );
 }

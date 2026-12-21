@@ -186,26 +186,30 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Welcome, {ctx.profile.fullName}
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">
+            {ctx.profile.fullName}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            {ctx.profile.srn} · {ctx.profile.campus} Campus ·{" "}
-            {ctx.profile.branch} · Sem {ctx.profile.semester}
+          <p className="mt-1 text-sm text-[var(--fg-muted)]">
+            {ctx.profile.srn} · {ctx.profile.campus} · {ctx.profile.branch} · Sem{" "}
+            {ctx.profile.semester}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/clubs">
-            <Button variant="outline">Browse PESU Clubs</Button>
+            <Button variant="outline" size="sm">
+              Clubs
+            </Button>
           </Link>
           <Link href="/dashboard/privacy">
-            <Button variant="outline">Privacy &amp; Data</Button>
+            <Button variant="outline" size="sm">
+              Privacy
+            </Button>
           </Link>
           {ctx.isSuperAdminEffective && (
             <Link href="/admin">
-              <Button>Super-Admin Console</Button>
+              <Button size="sm">Admin Console</Button>
             </Link>
           )}
         </div>

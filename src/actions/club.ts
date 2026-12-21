@@ -8,6 +8,7 @@ import { clubAnnouncements, clubDomains, clubs } from "@/db/schema";
 import { getAuthContext } from "@/lib/auth/context";
 import { assertClubPermission } from "@/lib/rbac/server";
 import { appendAuditLog } from "@/lib/security/audit";
+import { parseAndSanitizeClubThemeCss } from "@/lib/security/club-theme";
 import {
   announcementSchema,
   wizardPayloadSchema,
@@ -41,6 +42,14 @@ export async function saveClubWizardAction(
   }
 
   const data = parsed.data;
+  const parsedTheme = parseAndSanitizeClubThemeCss(data.customThemeCss ?? "");
+  if (!parsedTheme.ok) {
+    return {
+      ok: false,
+      error: parsedTheme.error ?? "Invalid custom theme CSS",
+    };
+  }
+
   const ctx = await getAuthContext();
   try {
     await assertClubPermission(ctx, data.clubId, "club.settings.edit");
@@ -74,6 +83,7 @@ export async function saveClubWizardAction(
         description: data.description || null,
         vision: data.vision || null,
         accentColor: data.accentColor,
+        customThemeCss: parsedTheme.sanitizedCss || null,
         socialLinksJson: cleanSocials,
         wizardCompletedAt: new Date(),
         updatedAt: new Date(),

@@ -20,6 +20,7 @@ import {
 } from "@/db/schema";
 import { getAuthContext } from "@/lib/auth/context";
 import { getUserClubAccess } from "@/lib/rbac/server";
+import { parseAndSanitizeClubThemeCss } from "@/lib/security/club-theme";
 import { getAccessibleTextColor } from "@/lib/utils/contrast";
 
 export const dynamic = "force-dynamic";
@@ -95,18 +96,46 @@ export default async function PublicClubPage({
   const socials = Object.entries(club.socialLinksJson ?? {}).filter(
     ([, url]) => Boolean(url),
   );
+  const sanitizedTheme = parseAndSanitizeClubThemeCss(club.customThemeCss ?? "");
+  const themeStyle = sanitizedTheme.ok ? sanitizedTheme.sanitizedCss : "";
 
   return (
-    <div className="space-y-6">
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+    <div
+      className="club-theme-scope space-y-6 rounded-2xl p-1 sm:p-2"
+      style={
+        {
+          "--club-accent": club.accentColor,
+          "--club-accent-fg": accentFg,
+          backgroundColor: "var(--club-bg, transparent)",
+          color: "var(--club-fg, var(--fg))",
+          fontFamily: "var(--club-font, inherit)",
+        } as React.CSSProperties
+      }
+    >
+      {themeStyle && <style>{themeStyle}</style>}
+      <div
+        className="overflow-hidden border"
+        style={{
+          borderRadius: "var(--club-banner-radius, 16px)",
+          borderColor: "var(--club-border, var(--border))",
+          backgroundColor: "var(--club-surface, var(--surface))",
+          boxShadow: "var(--club-card-shadow, none)",
+        }}
+      >
         <div
-          className="h-44 w-full bg-cover bg-center"
-          style={
-            club.bannerUrl
+          className="relative w-full bg-cover bg-center"
+          style={{
+            height: "var(--club-banner-height, 180px)",
+            ...(club.bannerUrl
               ? { backgroundImage: `url(${club.bannerUrl})` }
-              : { backgroundColor: club.accentColor }
-          }
-        />
+              : { backgroundColor: `var(--club-accent, ${club.accentColor})` }),
+          }}
+        >
+          <div
+            className="absolute inset-0"
+            style={{ background: "var(--club-banner-overlay, transparent)" }}
+          />
+        </div>
         <div className="flex flex-wrap items-end justify-between gap-4 p-6">
           <div className="flex items-center gap-4">
             {club.logoUrl ? (
@@ -114,24 +143,46 @@ export default async function PublicClubPage({
               <img
                 src={club.logoUrl}
                 alt={club.name}
-                className="-mt-12 h-20 w-20 rounded-xl border-4 border-white bg-white object-cover shadow-sm dark:border-slate-900"
+                className="relative -mt-12 h-20 w-20 border-4 object-cover shadow-sm"
+                style={{
+                  borderRadius: "var(--club-radius, 14px)",
+                  borderColor: "var(--club-surface, var(--surface))",
+                  backgroundColor: "var(--club-surface, var(--surface))",
+                }}
               />
             ) : (
               <div
-                className="-mt-12 flex h-20 w-20 items-center justify-center rounded-xl border-4 border-white text-xl font-bold shadow-sm dark:border-slate-900"
-                style={{ backgroundColor: club.accentColor, color: accentFg }}
+                className="relative -mt-12 flex h-20 w-20 items-center justify-center border-4 text-xl font-bold shadow-sm"
+                style={{
+                  borderRadius: "var(--club-radius, 14px)",
+                  borderColor: "var(--club-surface, var(--surface))",
+                  backgroundColor: `var(--club-accent, ${club.accentColor})`,
+                  color: `var(--club-accent-fg, ${accentFg})`,
+                }}
               >
                 {club.name.slice(0, 2).toUpperCase()}
               </div>
             )}
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold">{club.name}</h1>
+                <h1
+                  className="text-2xl font-bold"
+                  style={{
+                    fontFamily: "var(--club-heading-font, inherit)",
+                    letterSpacing: "var(--club-heading-tracking, -0.025em)",
+                    color: "var(--club-fg, var(--fg))",
+                  }}
+                >
+                  {club.name}
+                </h1>
                 <Badge variant="outline">{club.campus} Campus</Badge>
                 <Badge variant="secondary">{club.category}</Badge>
               </div>
               {club.tagline && (
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                <p
+                  className="mt-1 text-sm"
+                  style={{ color: "var(--club-fg-muted, var(--fg-muted))" }}
+                >
                   {club.tagline}
                 </p>
               )}
@@ -145,7 +196,12 @@ export default async function PublicClubPage({
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium capitalize hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+                className="border px-3 py-1.5 text-xs font-medium capitalize transition-opacity hover:opacity-80"
+                style={{
+                  borderRadius: "var(--club-radius, 8px)",
+                  borderColor: "var(--club-border, var(--border))",
+                  color: "var(--club-fg, var(--fg))",
+                }}
               >
                 {label} ↗
               </a>
@@ -154,7 +210,11 @@ export default async function PublicClubPage({
               <Link href={`/club/${club.slug}/overview`}>
                 <Button
                   size="sm"
-                  style={{ backgroundColor: club.accentColor, color: accentFg }}
+                  style={{
+                    borderRadius: "var(--club-radius, 8px)",
+                    backgroundColor: `var(--club-accent, ${club.accentColor})`,
+                    color: `var(--club-accent-fg, ${accentFg})`,
+                  }}
                 >
                   Open Club Workspace
                 </Button>

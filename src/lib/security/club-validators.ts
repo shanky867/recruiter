@@ -57,6 +57,7 @@ export const wizardPayloadSchema = z.object({
     .string()
     .trim()
     .refine(isValidHexColor, "Enter a valid #RRGGBB hex color"),
+  customThemeCss: z.string().max(8192).optional().default(""),
   socialLinks: z.object({
     website: optionalHttpsUrl.default(""),
     instagram: optionalHttpsUrl.default(""),

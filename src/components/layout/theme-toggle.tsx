@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  WeatherMoon20Regular,
-  WeatherSunny20Regular,
-} from "@fluentui/react-icons";
+import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 
@@ -18,8 +15,8 @@ export function ThemeToggle() {
       aria-label="Toggle dark mode"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
-      <WeatherSunny20Regular className="dark:hidden" />
-      <WeatherMoon20Regular className="hidden dark:inline" />
+      <Sun className="h-4 w-4 dark:hidden" strokeWidth={1.75} />
+      <Moon className="hidden h-4 w-4 dark:block" strokeWidth={1.75} />
     </Button>
   );
 }

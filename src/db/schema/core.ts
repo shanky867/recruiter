@@ -66,6 +66,7 @@ export const clubs = pgTable(
     logoUrl: text("logo_url"),
     bannerUrl: text("banner_url"),
     accentColor: text("accent_color").notNull().default("#2563EB"),
+    customThemeCss: text("custom_theme_css"),
     socialLinksJson: jsonb("social_links_json")
       .$type<Record<string, string>>()
       .notNull()

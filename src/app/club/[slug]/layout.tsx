@@ -112,42 +112,44 @@ export default async function ClubWorkspaceLayout({
       }
     >
       <aside className="space-y-4">
-        <div className="rounded-lg border border-[var(--colorNeutralStroke2)] bg-[var(--colorNeutralBackground1)] p-4 shadow-xs">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
           <div className="flex items-center gap-3">
             <span
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-sm font-bold"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-semibold"
               style={{ backgroundColor: club.accentColor, color: accentFg }}
             >
               {club.name.slice(0, 2).toUpperCase()}
             </span>
             <div className="min-w-0">
-              <p className="truncate font-semibold">{club.name}</p>
-              <div className="flex items-center gap-1.5">
-                <Badge variant="outline" className="text-[10px]">
+              <p className="truncate text-sm font-semibold tracking-tight text-[var(--fg)]">
+                {club.name}
+              </p>
+              <div className="mt-0.5 flex items-center gap-1.5">
+                <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
                   {club.campus}
                 </Badge>
-                <span className="text-[11px] text-[var(--colorNeutralForeground3)]">
+                <span className="text-[11px] text-[var(--fg-muted)]">
                   Rank {access.maxRank}
                 </span>
               </div>
             </div>
           </div>
 
-          <nav className="mt-4 flex flex-col gap-1">
+          <nav className="mt-4 flex flex-col gap-0.5">
             {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="rounded-md px-3 py-2 text-sm font-medium text-[var(--colorNeutralForeground2)] transition-colors hover:bg-[var(--colorNeutralBackground1Hover)] hover:text-[var(--colorNeutralForeground1)]"
+                className="rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-[var(--fg-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
               >
                 {item.label}
               </Link>
             ))}
             <Link
               href={`/c/${club.slug}`}
-              className="mt-2 border-t border-slate-200 pt-2 text-xs font-medium text-blue-600 hover:underline dark:border-slate-800 dark:text-blue-400"
+              className="mt-2 border-t border-[var(--border)] px-2.5 pt-2.5 text-xs font-medium text-[var(--fg-muted)] transition-colors hover:text-[var(--fg)]"
             >
-              View Public Page ↗
+              Public page ↗
             </Link>
           </nav>
         </div>

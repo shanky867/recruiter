@@ -174,17 +174,16 @@ export function AdminConsole({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Platform Super-Admin Console
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--fg)]">
+            Admin Console
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Provision official PESU clubs, override Co-Heads, moderate accounts,
-            and inspect the immutable audit trail.
+          <p className="mt-1 text-sm text-[var(--fg-muted)]">
+            Manage clubs, leadership, accounts, and audit logs.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-1.5">
           <Button
             type="button"
             variant={tab === "clubs" ? "default" : "outline"}
@@ -217,7 +216,7 @@ export function AdminConsole({
       </div>
 
       {statusBanner && (
-        <div className="rounded-md border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-200">
+        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-2.5 text-sm text-[var(--fg)]">
           {statusBanner}
         </div>
       )}

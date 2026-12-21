@@ -15,6 +15,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CLUB_CATEGORIES } from "@/lib/security/club-validators";
+import {
+  buildClubThemeAiPrompt,
+  parseAndSanitizeClubThemeCss,
+  SAMPLE_CLUB_THEME_CSS,
+} from "@/lib/security/club-theme";
 import { compressClubImage } from "@/lib/security/image-compress";
 import { CLUB_CAMPUSES } from "@/lib/security/validators";
 import {
@@ -45,6 +50,7 @@ interface ClubWizardProps {
     logoUrl: string;
     bannerUrl: string;
     accentColor: string;
+    customThemeCss: string;
     socialLinks: Record<string, string>;
   };
   existingDomains: Array<{ id: string; name: string; description: string | null }>;
@@ -84,10 +90,23 @@ export function ClubWizard({ club, existingDomains }: ClubWizardProps) {
 
   // Step 5 (Theme)
   const [accentColor, setAccentColor] = useState(club.accentColor || "#2563EB");
+  const [customThemeCss, setCustomThemeCss] = useState(club.customThemeCss);
+  const [copiedHelper, setCopiedHelper] = useState<"css" | "prompt" | null>(null);
 
   const validHex = isValidHexColor(accentColor) ? accentColor : "#2563EB";
   const fgColor = getAccessibleTextColor(validHex);
   const contrastRatio = getContrastRatio(validHex, fgColor);
+  const parsedThemePreview = parseAndSanitizeClubThemeCss(customThemeCss);
+
+  async function copyText(text: string, kind: "css" | "prompt") {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedHelper(kind);
+      setTimeout(() => setCopiedHelper((curr) => (curr === kind ? null : curr)), 2000);
+    } catch {
+      setError("Could not copy automatically — select the text manually.");
+    }
+  }
 
   async function handleMediaUpload(
     file: File | undefined,
@@ -143,6 +162,7 @@ export function ClubWizard({ club, existingDomains }: ClubWizardProps) {
       description,
       vision,
       accentColor: validHex,
+      customThemeCss,
       socialLinks: { website, instagram, github, linkedin },
       newDomains,
     });
@@ -430,11 +450,103 @@ export function ClubWizard({ club, existingDomains }: ClubWizardProps) {
                   </div>
                 </div>
 
-                <div className="rounded-md border border-slate-200 p-3 text-xs dark:border-slate-800">
+                <div className="rounded-md border border-[var(--border)] p-3 text-xs">
                   <strong>WCAG Contrast Check:</strong> {contrastRatio.toFixed(2)}
                   :1 using{" "}
                   <code>{fgColor === "#FFFFFF" ? "White" : "Dark Slate"}</code>{" "}
                   button text ({contrastRatio >= 4.5 ? "AA Pass" : "Auto-Adjusted"}).
+                </div>
+
+                <div className="space-y-3 border-t border-[var(--border)] pt-5">
+                  <div className="space-y-1">
+                    <Label htmlFor="wiz-custom-css">
+                      Custom Page Theme (Optional — Design Your Own UX)
+                    </Label>
+                    <p className="text-xs leading-relaxed text-[var(--fg-muted)]">
+                      No coding needed. Click{" "}
+                      <strong>Copy AI Designer Prompt</strong>, paste it into
+                      ChatGPT, Claude, or Gemini, answer its quick questions, and
+                      paste the CSS it gives you right here. Only safe{" "}
+                      <code className="font-mono">--club-*</code> style variables
+                      are applied to your public page.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="default"
+                      onClick={() =>
+                        copyText(
+                          buildClubThemeAiPrompt({
+                            name: name || club.name,
+                            category,
+                            campus,
+                          }),
+                          "prompt",
+                        )
+                      }
+                    >
+                      {copiedHelper === "prompt"
+                        ? "AI Prompt Copied!"
+                        : "Copy AI Designer Prompt"}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        copyText(SAMPLE_CLUB_THEME_CSS, "css")
+                      }
+                    >
+                      {copiedHelper === "css"
+                        ? "Sample CSS Copied!"
+                        : "Copy Sample CSS"}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setCustomThemeCss(SAMPLE_CLUB_THEME_CSS)}
+                    >
+                      Load Sample into Editor
+                    </Button>
+                    {customThemeCss && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setCustomThemeCss("")}
+                      >
+                        Reset to Default
+                      </Button>
+                    )}
+                  </div>
+
+                  <textarea
+                    id="wiz-custom-css"
+                    rows={12}
+                    spellCheck={false}
+                    value={customThemeCss}
+                    onChange={(e) => setCustomThemeCss(e.target.value)}
+                    placeholder="Paste your filled-in .club-theme-scope CSS variables here..."
+                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-3 font-mono text-xs leading-relaxed text-[var(--fg)]"
+                  />
+
+                  {!parsedThemePreview.ok && (
+                    <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                      {parsedThemePreview.error}
+                    </p>
+                  )}
+                  {parsedThemePreview.ok && customThemeCss.trim() && (
+                    <p className="text-xs text-emerald-700 dark:text-emerald-400">
+                      Theme validated —{" "}
+                      {Object.keys(parsedThemePreview.lightVars).length} light &amp;{" "}
+                      {Object.keys(parsedThemePreview.darkVars).length} dark
+                      style tokens ready.
+                    </p>
+                  )}
                 </div>
               </div>
             )}
@@ -469,45 +581,76 @@ export function ClubWizard({ club, existingDomains }: ClubWizardProps) {
           </CardContent>
         </Card>
 
-        <Card className="h-fit overflow-hidden">
+        <Card
+          className="club-theme-scope h-fit overflow-hidden"
+          style={
+            parsedThemePreview.ok
+              ? (parsedThemePreview.lightVars as React.CSSProperties)
+              : undefined
+          }
+        >
           <div
-            className="h-24 w-full bg-slate-200 bg-cover bg-center dark:bg-slate-800"
-            style={
-              bannerUrl
-                ? { backgroundImage: `url(${bannerUrl})` }
-                : { backgroundColor: validHex }
-            }
+            className="w-full bg-cover bg-center"
+            style={{
+              height: "var(--club-banner-height, 96px)",
+              backgroundImage: bannerUrl ? `url(${bannerUrl})` : undefined,
+              backgroundColor: bannerUrl ? undefined : `var(--club-accent, ${validHex})`,
+            }}
           />
-          <CardHeader>
+          <CardHeader style={{ backgroundColor: "var(--club-surface, var(--surface))" }}>
             <div className="flex items-center gap-3">
               {logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={logoUrl}
                   alt={name}
-                  className="h-12 w-12 rounded-lg object-cover"
+                  className="h-12 w-12 object-cover"
+                  style={{ borderRadius: "var(--club-radius, 10px)" }}
                 />
               ) : (
                 <div
-                  className="flex h-12 w-12 items-center justify-center rounded-lg font-bold"
-                  style={{ backgroundColor: validHex, color: fgColor }}
+                  className="flex h-12 w-12 items-center justify-center font-bold"
+                  style={{
+                    borderRadius: "var(--club-radius, 10px)",
+                    backgroundColor: `var(--club-accent, ${validHex})`,
+                    color: `var(--club-accent-fg, ${fgColor})`,
+                  }}
                 >
                   {name.slice(0, 2).toUpperCase()}
                 </div>
               )}
               <div>
-                <CardTitle className="text-base">{name || "Club Name"}</CardTitle>
-                <CardDescription>
+                <CardTitle
+                  className="text-base"
+                  style={{
+                    color: "var(--club-fg, var(--fg))",
+                    fontFamily: "var(--club-heading-font, inherit)",
+                  }}
+                >
+                  {name || "Club Name"}
+                </CardTitle>
+                <CardDescription style={{ color: "var(--club-fg-muted, var(--fg-muted))" }}>
                   {campus} · {category}
                 </CardDescription>
               </div>
             </div>
           </CardHeader>
-          <CardContent className="space-y-3 text-xs text-slate-600 dark:text-slate-400">
+          <CardContent
+            className="space-y-3 text-xs"
+            style={{
+              backgroundColor: "var(--club-surface, var(--surface))",
+              color: "var(--club-fg-muted, var(--fg-muted))",
+              fontFamily: "var(--club-font, inherit)",
+            }}
+          >
             <p>{tagline || "Your tagline will appear on the public directory."}</p>
             <span
-              className="inline-flex rounded-md px-3 py-1.5 text-xs font-semibold"
-              style={{ backgroundColor: validHex, color: fgColor }}
+              className="inline-flex px-3 py-1.5 text-xs font-semibold"
+              style={{
+                borderRadius: "var(--club-radius, 8px)",
+                backgroundColor: `var(--club-accent, ${validHex})`,
+                color: `var(--club-accent-fg, ${fgColor})`,
+              }}
             >
               Preview CTA Button
             </span>

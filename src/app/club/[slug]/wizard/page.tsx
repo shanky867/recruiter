@@ -59,6 +59,7 @@ export default async function ClubWizardPage({
         logoUrl: club.logoUrl ?? "",
         bannerUrl: club.bannerUrl ?? "",
         accentColor: club.accentColor,
+        customThemeCss: club.customThemeCss ?? "",
         socialLinks: club.socialLinksJson ?? {},
       }}
       existingDomains={domains}

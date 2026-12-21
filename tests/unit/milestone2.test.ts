@@ -5,6 +5,12 @@ import {
   assertNotImpersonating,
   assertSuperAdmin,
 } from "@/lib/rbac/server";
+import { PERMISSION_DETAILS, PERMISSIONS } from "@/lib/rbac/constants";
+import {
+  buildClubThemeAiPrompt,
+  parseAndSanitizeClubThemeCss,
+  SAMPLE_CLUB_THEME_CSS,
+} from "@/lib/security/club-theme";
 import {
   clubSlugSchema,
   isValidClubDeleteConfirmation,
@@ -142,5 +148,48 @@ describe("Club slug & 5-step wizard validation", () => {
     expect(isValidClubDeleteConfirmation("acm-pesu", "ieee-ec")).toBe(false);
     expect(isValidClubDeleteConfirmation("acm-pesu", "")).toBe(false);
     expect(isValidClubDeleteConfirmation("", "")).toBe(false);
+  });
+
+  it("provides plain-English details for every permission key", () => {
+    for (const key of PERMISSIONS) {
+      expect(PERMISSION_DETAILS[key].label.length).toBeGreaterThan(3);
+      expect(PERMISSION_DETAILS[key].description.length).toBeGreaterThan(10);
+    }
+  });
+
+  it("sanitizes custom club theme CSS and rejects unsafe constructs", () => {
+    const sample = parseAndSanitizeClubThemeCss(SAMPLE_CLUB_THEME_CSS);
+    expect(sample.ok).toBe(true);
+    expect(sample.lightVars["--club-accent"]).toBe("#18181b");
+    expect(sample.darkVars["--club-bg"]).toBe("#09090b");
+    expect(sample.sanitizedCss).toContain(".club-theme-scope");
+    expect(sample.sanitizedCss).toContain(".dark .club-theme-scope");
+
+    expect(
+      parseAndSanitizeClubThemeCss("@import url('https://evil.com/x.css');").ok,
+    ).toBe(false);
+    expect(
+      parseAndSanitizeClubThemeCss(".club-theme-scope { --club-bg: url(https://evil.com); }").ok,
+    ).toBe(false);
+    expect(
+      parseAndSanitizeClubThemeCss(".club-theme-scope { --club-bg: #fff; } </style><script>alert(1)</script>").ok,
+    ).toBe(false);
+
+    // Strips non-allowlisted selectors/properties silently
+    const filtered = parseAndSanitizeClubThemeCss(
+      "body { display: none; --club-radius: 20px; }",
+    );
+    expect(filtered.ok).toBe(true);
+    expect(filtered.sanitizedCss).not.toContain("display: none");
+    expect(filtered.sanitizedCss).not.toContain("body");
+    expect(filtered.lightVars["--club-radius"]).toBe("20px");
+
+    const prompt = buildClubThemeAiPrompt({
+      name: "Test Club",
+      category: "Cultural",
+      campus: "RR",
+    });
+    expect(prompt).toContain("Test Club");
+    expect(prompt).toContain(".club-theme-scope");
   });
 });
