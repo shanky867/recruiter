@@ -35,17 +35,16 @@ export const getAuthContext = cache(
   }
 
   const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  // Verifies ES256 JWT locally via cached JWKS (falls back to getUser() if HS*).
+  const { data, error } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
 
-  if (error || !user) return null;
+  if (error || typeof userId !== "string" || !userId) return null;
 
   const [realProfile] = await dbAdmin
     .select()
     .from(profiles)
-    .where(eq(profiles.id, user.id))
+    .where(eq(profiles.id, userId))
     .limit(1);
 
   if (!realProfile || realProfile.isBanned || realProfile.anonymizedAt) {

@@ -26,7 +26,7 @@ export function getPoolClient(): postgres.Sql {
       // Supavisor transaction pooler deadlocks on pipelined queries in postgres.js v4
       max_pipeline: 1,
       max: 5,
-      idle_timeout: 20,
+      idle_timeout: 60,
       connect_timeout: 15,
     });
   }
@@ -75,12 +75,8 @@ export async function withUserContext<T>(
 
   const runner = executor ?? getDbAdmin();
   return runner.transaction(async (tx) => {
-    await tx.execute(sql`set local role authenticated`);
     await tx.execute(
-      sql`select set_config('request.jwt.claim.sub', ${effectiveUserId}, true)`,
-    );
-    await tx.execute(
-      sql`select set_config('request.jwt.claim.role', 'authenticated', true)`,
+      sql`select set_config('role', 'authenticated', true), set_config('request.jwt.claim.sub', ${effectiveUserId}, true), set_config('request.jwt.claim.role', 'authenticated', true)`,
     );
     return fn(tx);
   });
@@ -95,10 +91,8 @@ export async function withAnonContext<T>(
 ): Promise<T> {
   const runner = executor ?? getDbAdmin();
   return runner.transaction(async (tx) => {
-    await tx.execute(sql`set local role anon`);
-    await tx.execute(sql`select set_config('request.jwt.claim.sub', '', true)`);
     await tx.execute(
-      sql`select set_config('request.jwt.claim.role', 'anon', true)`,
+      sql`select set_config('role', 'anon', true), set_config('request.jwt.claim.sub', '', true), set_config('request.jwt.claim.role', 'anon', true)`,
     );
     return fn(tx);
   });

@@ -135,10 +135,45 @@ export async function pesuLoginAction(
       const { data: authLookup, error: lookupError } =
         await adminClient.auth.admin.getUserById(existing.id);
 
-      if (lookupError || !authLookup.user?.email) {
+      if (authLookup.user?.email) {
+        authUserEmail = authLookup.user.email;
+      } else if (lookupError && lookupError.status !== 404) {
         return { error: "Unable to resolve authentication identity." };
+      } else {
+        // Profile exists without a matching auth.users row; recreate it with the same ID.
+        const randomSecret = randomBytes(32).toString("hex");
+        const fallbackEmail = `${pesuProfile.srn.toLowerCase()}@pesu.clubs.local`;
+        const preferredEmail =
+          !pesuProfile.email.endsWith(".local")
+            ? pesuProfile.email
+            : existing.email;
+
+        let recreatedEmail: string | null = null;
+        const firstTry = await adminClient.auth.admin.createUser({
+          id: existing.id,
+          email: preferredEmail,
+          password: randomSecret,
+          email_confirm: true,
+        });
+        if (firstTry.data.user?.email) {
+          recreatedEmail = firstTry.data.user.email;
+        } else if (preferredEmail !== fallbackEmail) {
+          const secondTry = await adminClient.auth.admin.createUser({
+            id: existing.id,
+            email: fallbackEmail,
+            password: randomSecret,
+            email_confirm: true,
+          });
+          if (secondTry.data.user?.email) {
+            recreatedEmail = secondTry.data.user.email;
+          }
+        }
+
+        if (!recreatedEmail) {
+          return { error: "Unable to resolve authentication identity." };
+        }
+        authUserEmail = recreatedEmail;
       }
-      authUserEmail = authLookup.user.email;
     } else {
       const randomSecret = randomBytes(32).toString("hex");
       const fallbackEmail = `${pesuProfile.srn.toLowerCase()}@pesu.clubs.local`;

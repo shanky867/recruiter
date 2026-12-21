@@ -10,6 +10,14 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  // Skip Supabase client work for anonymous visitors with no auth cookie.
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-"));
+  if (!hasAuthCookie) {
+    return response;
+  }
+
   const supabase = createServerClient(url, anonKey, {
     cookies: {
       getAll() {
@@ -27,7 +35,8 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getUser();
+  // Local ES256 JWKS verification via getClaims() avoids an extra Auth RTT per click.
+  await supabase.auth.getClaims();
   return response;
 }
 

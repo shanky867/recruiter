@@ -184,11 +184,11 @@ describe("Rate limit & withUserContext RLS wrapper", () => {
     );
 
     expect(result).toBe("ok");
-    expect(executedStatements).toHaveLength(3);
-    expect(executedStatements[0]).toContain("set local role authenticated");
-    expect(executedStatements[1]).toContain("request.jwt.claim.sub");
-    expect(executedStatements[1]).toContain(targetUserId);
-    expect(executedStatements[2]).toContain("request.jwt.claim.role");
+    expect(executedStatements).toHaveLength(1);
+    expect(executedStatements[0]).toContain("set_config('role', 'authenticated', true)");
+    expect(executedStatements[0]).toContain("request.jwt.claim.sub");
+    expect(executedStatements[0]).toContain(targetUserId);
+    expect(executedStatements[0]).toContain("request.jwt.claim.role");
   });
 
   it("rejects non-UUID user IDs in withUserContext", async () => {
